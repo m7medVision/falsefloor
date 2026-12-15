@@ -2,6 +2,7 @@ package honeypot_test
 
 import (
 	"context"
+	"database/sql"
 	"go/parser"
 	"go/token"
 	"net/http"
@@ -142,6 +143,55 @@ func TestImportsStaySplit(t *testing.T) {
 	}
 }
 
+func TestDecoySchemaMatchesFort(t *testing.T) {
+	ctx := context.Background()
+	root := moduleRoot(t)
+	dir := t.TempDir()
+	migrations := filepath.Join(root, "migrations")
+	fort, err := staffstore.Open(ctx, filepath.Join(dir, "fort.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = fort.DB().Close() })
+	if err := migrate.Up(ctx, fort, migrate.Config{Dir: migrations}); err != nil {
+		t.Fatal(err)
+	}
+	decoy, err := bait.Open(ctx, filepath.Join(dir, "6767.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = decoy.DB().Close() })
+	if err := migrate.Up(ctx, decoy, migrate.Config{Dir: migrations}); err != nil {
+		t.Fatal(err)
+	}
+	fortSQL := masterSQL(t, fort.DB())
+	decoySQL := masterSQL(t, decoy.DB())
+	if strings.Join(fortSQL, "\n") != strings.Join(decoySQL, "\n") {
+		t.Fatalf("fort:\n%s\ndecoy:\n%s", strings.Join(fortSQL, "\n"), strings.Join(decoySQL, "\n"))
+	}
+}
+
+func masterSQL(t *testing.T, db *sql.DB) []string {
+	t.Helper()
+	rows, err := db.Query(`SELECT sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY sql`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var texts []string
+	for rows.Next() {
+		var text string
+		if err := rows.Scan(&text); err != nil {
+			t.Fatal(err)
+		}
+		texts = append(texts, text)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return texts
+}
+
 func TestWrappedMedian(t *testing.T) {
 	handler, _, _ := newHandler(t, productionWAF(t))
 	var samples []time.Duration
@@ -180,12 +230,12 @@ func newHandler(t *testing.T, waf coraza.WAF) (http.Handler, *staffstore.DB, *si
 	if err := staffseed.Ensure(ctx, fort); err != nil {
 		t.Fatal(err)
 	}
-	baitDB, err := bait.Open(ctx, filepath.Join(dir, "bait.db"))
+	baitDB, err := bait.Open(ctx, filepath.Join(dir, "6767.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = baitDB.DB().Close() })
-	if err := migrate.Up(ctx, baitDB, migrate.Config{Dir: filepath.Join(root, "migrations", "bait")}); err != nil {
+	if err := migrate.Up(ctx, baitDB, migrate.Config{Dir: filepath.Join(root, "migrations")}); err != nil {
 		t.Fatal(err)
 	}
 	if err := bait.Ensure(ctx, baitDB); err != nil {

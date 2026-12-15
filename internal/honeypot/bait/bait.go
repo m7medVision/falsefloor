@@ -21,7 +21,7 @@ type Record struct {
 }
 
 func (Record) Configure(b *ant.ModelBuilder[Record]) {
-	b.Table("docs")
+	b.Table("staff")
 }
 
 type DB struct {
@@ -35,7 +35,7 @@ func DSN(path string) string {
 
 func Open(ctx context.Context, path string) (*DB, error) {
 	if path == "" {
-		path = filepath.Join("data", "bait.db")
+		path = filepath.Join("data", "6767.db")
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
@@ -58,7 +58,7 @@ type personDoc struct {
 func (db *DB) Get(ctx context.Context, id int64) (repo.Person, error) {
 	var text string
 	err := db.DB().QueryRowContext(ctx, `
-		SELECT json(doc) FROM docs
+		SELECT json(doc) FROM staff
 		WHERE id = ? AND json_extract(doc, '$.db') IS NOT NULL`, id).Scan(&text)
 	if errors.Is(err, sql.ErrNoRows) {
 		return repo.Person{}, sql.ErrNoRows
@@ -77,7 +77,7 @@ func (db *DB) Open(ctx context.Context, username string) (repo.Person, error) {
 	var id int64
 	var text string
 	err := db.DB().QueryRowContext(ctx, `
-		SELECT id, json(doc) FROM docs
+		SELECT id, json(doc) FROM staff
 		WHERE json_extract(doc, '$.username') = ?
 		  AND json_extract(doc, '$.db') IS NOT NULL`, username).Scan(&id, &text)
 	if err == nil {
@@ -94,7 +94,7 @@ func (db *DB) Open(ctx context.Context, username string) (repo.Person, error) {
 	if err != nil {
 		return repo.Person{}, err
 	}
-	result, err := db.DB().ExecContext(ctx, `INSERT INTO docs(doc) VALUES (jsonb(?))`, string(raw))
+	result, err := db.DB().ExecContext(ctx, `INSERT INTO staff(doc) VALUES (jsonb(?))`, string(raw))
 	if err != nil {
 		return repo.Person{}, err
 	}
@@ -107,7 +107,7 @@ func (db *DB) Open(ctx context.Context, username string) (repo.Person, error) {
 
 func (db *DB) CloseReal(ctx context.Context, id int64) error {
 	_, err := db.DB().ExecContext(ctx, `
-		UPDATE docs
+		UPDATE staff
 		SET doc = jsonb_set(doc, '$.db', json('false'))
 		WHERE id = ?`, id)
 	return err
@@ -131,7 +131,7 @@ func (b Board) Read(ctx context.Context) ([]string, error) {
 }
 
 func read(ctx context.Context, db *DB, where string, one bool) ([]string, error) {
-	query := `SELECT json(doc) FROM docs WHERE ` + where + ` ORDER BY id`
+	query := `SELECT json(doc) FROM staff WHERE ` + where + ` ORDER BY id`
 	if one {
 		query += ` LIMIT 1`
 	}
@@ -160,7 +160,7 @@ func Ensure(ctx context.Context, db *DB) error {
 
 func ensureAccounts(ctx context.Context, db *DB) error {
 	var n int
-	if err := db.DB().QueryRowContext(ctx, `SELECT count(*) FROM docs WHERE json_extract(doc, '$.secret') IS NOT NULL`).Scan(&n); err != nil {
+	if err := db.DB().QueryRowContext(ctx, `SELECT count(*) FROM staff WHERE json_extract(doc, '$.secret') IS NOT NULL`).Scan(&n); err != nil {
 		return err
 	}
 	if n > 0 {
@@ -171,7 +171,7 @@ func ensureAccounts(ctx context.Context, db *DB) error {
 		if err != nil {
 			return err
 		}
-		if _, err := db.DB().ExecContext(ctx, `INSERT INTO docs(doc) VALUES (jsonb(?))`, string(raw)); err != nil {
+		if _, err := db.DB().ExecContext(ctx, `INSERT INTO staff(doc) VALUES (jsonb(?))`, string(raw)); err != nil {
 			return err
 		}
 	}
@@ -180,7 +180,7 @@ func ensureAccounts(ctx context.Context, db *DB) error {
 
 func ensureBoard(ctx context.Context, db *DB) error {
 	var n int
-	if err := db.DB().QueryRowContext(ctx, `SELECT count(*) FROM docs WHERE json_extract(doc, '$.status') IS NOT NULL`).Scan(&n); err != nil {
+	if err := db.DB().QueryRowContext(ctx, `SELECT count(*) FROM staff WHERE json_extract(doc, '$.status') IS NOT NULL`).Scan(&n); err != nil {
 		return err
 	}
 	if n > 0 {
@@ -196,7 +196,7 @@ func ensureBoard(ctx context.Context, db *DB) error {
 		if err != nil {
 			return err
 		}
-		if _, err := db.DB().ExecContext(ctx, `INSERT INTO docs(doc) VALUES (jsonb(?))`, string(raw)); err != nil {
+		if _, err := db.DB().ExecContext(ctx, `INSERT INTO staff(doc) VALUES (jsonb(?))`, string(raw)); err != nil {
 			return err
 		}
 	}
