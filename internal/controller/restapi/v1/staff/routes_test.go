@@ -23,8 +23,9 @@ import (
 func TestOpenAPIListsStaff(t *testing.T) {
 	mux := newMux(t)
 	rec := call(t, mux, http.MethodGet, "/openapi.json", "")
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "/staff") {
-		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, "/staff") || strings.Contains(body, "/login") {
+		t.Fatalf("%d %s", rec.Code, body)
 	}
 }
 
@@ -75,18 +76,6 @@ func TestPatchCyStaysAuditor(t *testing.T) {
 	rec = call(t, mux, http.MethodGet, "/staff/3", "")
 	if !strings.Contains(rec.Body.String(), "Auditor") {
 		t.Fatalf("%s", rec.Body.String())
-	}
-}
-
-func TestLoginDiscardsPassword(t *testing.T) {
-	mux := newMux(t)
-	rec := call(t, mux, http.MethodPost, "/login", `{"username":"ada","password":"secret-value"}`)
-	body := rec.Body.String()
-	if rec.Code != http.StatusOK || !strings.Contains(body, "decoy") || strings.Contains(body, "secret-value") {
-		t.Fatalf("%d %s", rec.Code, body)
-	}
-	if !strings.Contains(rec.Header().Get("Set-Cookie"), "session=decoy") {
-		t.Fatalf("cookie %s", rec.Header().Get("Set-Cookie"))
 	}
 }
 
