@@ -13,11 +13,11 @@ import (
 
 	"github.com/skudra-go/ant/migrate"
 
-	"honeypot_golang/internal/controller/restapi/v1/staff"
-	"honeypot_golang/internal/repo/staff/store"
-	seed "honeypot_golang/internal/seed/staff"
-	staffcommand "honeypot_golang/internal/usecase/staff/command"
-	staffquery "honeypot_golang/internal/usecase/staff/query"
+	"github.com/m7medvision/falsefloor/internal/controller/restapi/v1/staff"
+	"github.com/m7medvision/falsefloor/internal/repo/staff/store"
+	seed "github.com/m7medvision/falsefloor/internal/seed/staff"
+	staffcommand "github.com/m7medvision/falsefloor/internal/usecase/staff/command"
+	staffquery "github.com/m7medvision/falsefloor/internal/usecase/staff/query"
 )
 
 func TestOpenAPIListsStaff(t *testing.T) {
