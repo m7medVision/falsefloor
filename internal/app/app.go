@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -46,6 +47,7 @@ func Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	fmt.Fprintf(os.Stderr, "%s\n", gate.Version())
 	mux := http.NewServeMux()
 	mount(mux, staffcommand.Commands{Repo: db}, staffquery.Queries{Repo: db})
 	handler := &gate.Gate{

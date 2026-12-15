@@ -6,10 +6,14 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 
-	"github.com/corazawaf/coraza/v3"
+	corazaconf "github.com/corazawaf/coraza-coreruleset/coraza/v3"
+	crs "github.com/corazawaf/coraza-coreruleset/crs/v4"
+	corazawaf "github.com/corazawaf/coraza/v3"
+	"github.com/jcchavezs/mergefs"
 
 	entity "honeypot_golang/internal/entity/honeypot"
 	"honeypot_golang/internal/entity/sighting"
@@ -19,14 +23,25 @@ import (
 
 type Gate struct {
 	Next   http.Handler
-	WAF    coraza.WAF
+	WAF    corazawaf.WAF
 	Answer usecase.Answer
 	Routes map[string]usecase.Policy
 	Log    record.Command
 }
 
-func Load(path string) (coraza.WAF, error) {
-	return coraza.NewWAF(coraza.NewWAFConfig().WithDirectivesFromFile(path).WithRequestBodyAccess())
+func Version() string {
+	return crs.Version
+}
+
+func Load(path string) (corazawaf.WAF, error) {
+	text, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return corazawaf.NewWAF(corazawaf.NewWAFConfig().
+		WithRootFS(mergefs.Merge(crs.FS, corazaconf.FS)).
+		WithDirectives(string(text)).
+		WithRequestBodyAccess())
 }
 
 func (g *Gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
