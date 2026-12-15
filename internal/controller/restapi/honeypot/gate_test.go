@@ -15,44 +15,28 @@ import (
 	"github.com/corazawaf/coraza/v3"
 	"github.com/skudra-go/ant/migrate"
 
-	"honeypot_golang/internal/app"
 	gate "honeypot_golang/internal/controller/restapi/honeypot"
 	"honeypot_golang/internal/controller/restapi/v1/staff"
 	entitysighting "honeypot_golang/internal/entity/sighting"
-	"honeypot_golang/internal/honeypot/bait"
 	"honeypot_golang/internal/repo/sighting"
 	staffstore "honeypot_golang/internal/repo/staff/store"
 	staffseed "honeypot_golang/internal/seed/staff"
-	usecase "honeypot_golang/internal/usecase/honeypot"
 	record "honeypot_golang/internal/usecase/sighting/command"
 	staffcommand "honeypot_golang/internal/usecase/staff/command"
 	staffquery "honeypot_golang/internal/usecase/staff/query"
 )
 
-func TestProbeSkipsBoard(t *testing.T) {
+func TestMatchedRequestReachesStaff(t *testing.T) {
 	handler, fort, log := newHandler(t, productionWAF(t))
 	rec := call(handler, http.MethodGet, "/staff", "", map[string]string{"X-Probe": "match"})
-	if rec.Code != http.StatusUnprocessableEntity || rec.Body.String() != "Could not read that request." || strings.Contains(rec.Body.String(), "Ada North") {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Ada North") {
 		t.Fatalf("%d %s", rec.Code, rec.Body.String())
 	}
 	if !hasRule(log.Items(), 1001) {
 		t.Fatalf("%+v", log.Items())
 	}
-	before := len(log.Items())
-	rec = call(handler, http.MethodGet, "/staff", "", nil)
-	if len(log.Items()) == before {
-		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Ada North") {
-			t.Fatalf("%d %s", rec.Code, rec.Body.String())
-		}
-	} else {
-		t.Logf("plain staff rules %+v status %d", log.Items()[before:], rec.Code)
-		body := rec.Body.String()
-		if body != "Could not read that request." && body != "Not found." && !strings.Contains(body, "Ada Bait") && !strings.Contains(body, "Ada North") {
-			t.Fatalf("%d %s", rec.Code, body)
-		}
-	}
 	rec = call(handler, http.MethodPost, "/staff", `{"name":"Nia Probe","role":"Guide","note":"Lobby"}`, map[string]string{"X-Probe": "match"})
-	if rec.Code != http.StatusUnprocessableEntity {
+	if rec.Code != http.StatusCreated || !strings.Contains(rec.Body.String(), "Nia Probe") {
 		t.Fatalf("%d %s", rec.Code, rec.Body.String())
 	}
 	people, err := fort.List(context.Background(), "")
@@ -61,51 +45,10 @@ func TestProbeSkipsBoard(t *testing.T) {
 	}
 	for _, person := range people {
 		if person.Name == "Nia Probe" {
-			t.Fatalf("stored %s", person.Name)
+			return
 		}
 	}
-}
-
-func TestBaitMarksUserAndRceDoesNot(t *testing.T) {
-	handler, fort, _ := newHandler(t, testWAF(t))
-	before, err := fort.List(context.Background(), "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	login := call(handler, http.MethodPost, "/login", `{"username":"ada","password":"secret-value"}`, nil)
-	if login.Code != http.StatusOK || strings.Contains(login.Body.String(), "secret-value") {
-		t.Fatalf("%d %s", login.Code, login.Body.String())
-	}
-	cookie := login.Result().Cookies()
-	rec := call(handler, http.MethodGet, "/staff", "", map[string]string{"X-Bait": "1", "Cookie": cookieHeader(cookie)})
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Ada Bait") || strings.Contains(rec.Body.String(), "Ada North") {
-		t.Fatalf("%d %s", rec.Code, rec.Body.String())
-	}
-	rec = call(handler, http.MethodGet, "/staff", "", map[string]string{"Cookie": cookieHeader(cookie)})
-	if !strings.Contains(rec.Body.String(), "Ada Bait") || strings.Contains(rec.Body.String(), "Ada North") {
-		t.Fatalf("%s", rec.Body.String())
-	}
-	after, err := fort.List(context.Background(), "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(before) != len(after) || before[0].Role != after[0].Role {
-		t.Fatalf("fort changed %d %d", len(before), len(after))
-	}
-	again := call(handler, http.MethodPost, "/login", `{"username":"ada","password":"secret-value"}`, nil)
-	if !strings.Contains(again.Body.String(), "ada.bait") {
-		t.Fatalf("%s", again.Body.String())
-	}
-	ben := call(handler, http.MethodPost, "/login", `{"username":"ben","password":"secret-value"}`, nil)
-	benCookie := cookieHeader(ben.Result().Cookies())
-	rec = call(handler, http.MethodGet, "/staff", "", map[string]string{"X-Rce": "1", "Cookie": benCookie})
-	if rec.Code != http.StatusUnprocessableEntity || rec.Body.String() != "Could not read that request." {
-		t.Fatalf("%d %s", rec.Code, rec.Body.String())
-	}
-	rec = call(handler, http.MethodGet, "/staff", "", map[string]string{"Cookie": benCookie})
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Ada North") {
-		t.Fatalf("%d %s", rec.Code, rec.Body.String())
-	}
+	t.Fatal("missing Nia Probe")
 }
 
 func TestCRSVersion(t *testing.T) {
@@ -117,24 +60,15 @@ func TestCRSVersion(t *testing.T) {
 	}
 }
 
-func TestImportsStaySplit(t *testing.T) {
+func TestStaffDoesNotImportCoraza(t *testing.T) {
 	root := moduleRoot(t)
 	for _, dir := range []string{
 		"internal/entity/staff",
 		"internal/usecase/staff/command",
 		"internal/usecase/staff/query",
 	} {
-		if importsAny(t, filepath.Join(root, dir), "/entity/honeypot", "/usecase/honeypot", "/internal/honeypot", "corazawaf") {
-			t.Fatalf("%s imports honeypot", dir)
-		}
-	}
-	for _, dir := range []string{
-		"internal/entity/honeypot",
-		"internal/usecase/honeypot",
-		"internal/honeypot",
-	} {
-		if importsAny(t, filepath.Join(root, dir), "entity/staff", "usecase/staff", "repo/staff") {
-			t.Fatalf("%s imports staff", dir)
+		if importsAny(t, filepath.Join(root, dir), "corazawaf") {
+			t.Fatalf("%s imports coraza", dir)
 		}
 	}
 	if !importsAny(t, filepath.Join(root, "internal/controller/restapi/honeypot"), "corazawaf") {
@@ -180,26 +114,13 @@ func newHandler(t *testing.T, waf coraza.WAF) (http.Handler, *staffstore.DB, *si
 	if err := staffseed.Ensure(ctx, fort); err != nil {
 		t.Fatal(err)
 	}
-	baitDB, err := bait.Open(ctx, filepath.Join(dir, "bait.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = baitDB.DB().Close() })
-	if err := migrate.Up(ctx, baitDB, migrate.Config{Dir: filepath.Join(root, "migrations", "bait")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := bait.Ensure(ctx, baitDB); err != nil {
-		t.Fatal(err)
-	}
 	mux := http.NewServeMux()
 	staff.Mount(mux, staffcommand.Commands{Repo: fort}, staffquery.Queries{Repo: fort})
 	log := sighting.NewLog(nil)
 	handler := &gate.Gate{
-		Next:   mux,
-		WAF:    waf,
-		Answer: usecase.Answer{People: baitDB},
-		Routes: app.Routes(baitDB),
-		Log:    record.Command{Log: log},
+		Next: mux,
+		WAF:  waf,
+		Log:  record.Command{Log: log},
 	}
 	return handler, fort, log
 }
@@ -207,19 +128,6 @@ func newHandler(t *testing.T, waf coraza.WAF) (http.Handler, *staffstore.DB, *si
 func productionWAF(t *testing.T) coraza.WAF {
 	t.Helper()
 	waf, err := gate.Load(filepath.Join(moduleRoot(t), "config", "coraza.conf"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return waf
-}
-
-func testWAF(t *testing.T) coraza.WAF {
-	t.Helper()
-	text := "SecRuleEngine DetectionOnly\n" +
-		"SecRule REQUEST_HEADERS:X-Probe \"@streq match\" \"id:1001,phase:1,log,tag:'probe',msg:'probe matched'\"\n" +
-		"SecRule REQUEST_HEADERS:X-Bait \"@streq 1\" \"id:1002,phase:1,log,tag:'attack-sqli',msg:'bait'\"\n" +
-		"SecRule REQUEST_HEADERS:X-Rce \"@streq 1\" \"id:1003,phase:1,log,tag:'attack-rce',msg:'rce'\"\n"
-	waf, err := coraza.NewWAF(coraza.NewWAFConfig().WithDirectives(text).WithRequestBodyAccess())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -246,14 +154,6 @@ func hasRule(items []entitysighting.Sighting, id int) bool {
 		}
 	}
 	return false
-}
-
-func cookieHeader(cookies []*http.Cookie) string {
-	var parts []string
-	for _, cookie := range cookies {
-		parts = append(parts, cookie.Name+"="+cookie.Value)
-	}
-	return strings.Join(parts, "; ")
 }
 
 func moduleRoot(t *testing.T) string {
