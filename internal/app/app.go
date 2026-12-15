@@ -2,16 +2,11 @@ package app
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"os"
-	"path/filepath"
 
-	gate "honeypot_golang/internal/controller/restapi/honeypot"
-	"honeypot_golang/internal/repo/sighting"
 	"honeypot_golang/internal/repo/staff/store"
 	seed "honeypot_golang/internal/seed/staff"
-	record "honeypot_golang/internal/usecase/sighting/command"
 	staffcommand "honeypot_golang/internal/usecase/staff/command"
 	staffquery "honeypot_golang/internal/usecase/staff/query"
 )
@@ -29,23 +24,9 @@ func Run(ctx context.Context) error {
 	if err := seed.Ensure(ctx, db); err != nil {
 		return err
 	}
-	config := os.Getenv("CORAZA_CONF")
-	if config == "" {
-		config = filepath.Join("config", "coraza.conf")
-	}
-	waf, err := gate.Load(config)
-	if err != nil {
-		return err
-	}
-	fmt.Fprintf(os.Stderr, "%s\n", gate.Version())
 	mux := http.NewServeMux()
 	mount(mux, staffcommand.Commands{Repo: db}, staffquery.Queries{Repo: db})
-	handler := &gate.Gate{
-		Next: mux,
-		WAF:  waf,
-		Log:  record.Command{Log: sighting.NewLog(os.Stderr)},
-	}
-	server := &http.Server{Addr: addr, Handler: handler}
+	server := &http.Server{Addr: addr, Handler: mux}
 	go func() {
 		<-ctx.Done()
 		_ = server.Close()
