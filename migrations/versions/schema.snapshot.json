@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "dialect": "sqlite",
+  "latest": "0001_create_staff",
+  "tables": [
+    {
+      "name": "staff",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "identity": true
+        },
+        {
+          "name": "doc",
+          "type": "blob",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "staff_pkey",
+        "columns": [
+          "id"
+        ]
+      }
+    }
+  ]
+}
