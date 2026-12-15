@@ -16,6 +16,7 @@ import (
 
 	"honeypot_golang/internal/controller/restapi/v1/staff"
 	entitysighting "honeypot_golang/internal/entity/sighting"
+	"honeypot_golang/internal/repo/honeypot/decoy"
 	detectorpkg "honeypot_golang/internal/repo/honeypot/detector"
 	"honeypot_golang/internal/repo/sighting"
 	staffstore "honeypot_golang/internal/repo/staff/store"
@@ -71,6 +72,18 @@ func TestSQLLookupAnswersFromHoneypotDatabase(t *testing.T) {
 	}
 }
 
+func TestSQLInjectionConditionIsExecutedOnHoneypotDatabase(t *testing.T) {
+	mux, _, _ := newLookupMux(t)
+	payload := "x' OR id=3 --"
+	rec := get(mux, "/staff?q="+url.QueryEscape(payload))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "Cy Bait") || strings.Contains(rec.Body.String(), "Ada Bait") {
+		t.Fatalf("%s", rec.Body.String())
+	}
+}
+
 func TestDomainsStaySeparate(t *testing.T) {
 	root := moduleRoot(t)
 	staffDirs := []string{
@@ -88,6 +101,7 @@ func TestDomainsStaySeparate(t *testing.T) {
 	honeypotDirs := []string{
 		"internal/entity/honeypot",
 		"internal/repo/honeypot",
+		"internal/repo/honeypot/decoy",
 		"internal/repo/honeypot/detector",
 		"internal/usecase/honeypot",
 	}
@@ -117,24 +131,32 @@ func newLookupMux(t *testing.T) (*http.ServeMux, *staffstore.DB, *sighting.Log) 
 	if err := seed.Ensure(ctx, real); err != nil {
 		t.Fatal(err)
 	}
-	bait, err := staffstore.Open(ctx, filepath.Join(dir, "honeypot.db"))
+	honeypotPath := filepath.Join(dir, "honeypot.db")
+	bait, err := staffstore.Open(ctx, honeypotPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = bait.DB().Close() })
 	if err := migrate.Up(ctx, bait, migrate.Config{Dir: filepath.Join(root, "migrations")}); err != nil {
 		t.Fatal(err)
 	}
 	if err := seed.EnsureHoneypot(ctx, bait); err != nil {
 		t.Fatal(err)
 	}
+	if err := bait.DB().Close(); err != nil {
+		t.Fatal(err)
+	}
+	decoyDB, err := decoy.Open(ctx, honeypotPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = decoyDB.Close() })
 	detect, err := detectorpkg.Load(filepath.Join(root, "config", "coraza.conf"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	log := sighting.NewLog(nil)
-	guard := honeypotusecase.Guard{Detector: detect, Sightings: record.Command{Log: log}}
-	lookup := lookupStore{real: real, bait: bait, guard: guard}
+	guard := honeypotusecase.Guard{Detector: detect, Decoy: decoyDB, Sightings: record.Command{Log: log}}
+	lookup := lookupQueries{real: real, guard: guard}
 	mux := http.NewServeMux()
 	staff.Mount(mux, staffcommand.Commands{Repo: real}, staffquery.Queries{Repo: lookup})
 	return mux, real, log

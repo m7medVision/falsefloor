@@ -3,40 +3,45 @@ package app
 import (
 	"context"
 
+	honeypotentity "honeypot_golang/internal/entity/honeypot"
 	staffentity "honeypot_golang/internal/entity/staff"
 	staffrepo "honeypot_golang/internal/repo/staff"
 	honeypotusecase "honeypot_golang/internal/usecase/honeypot"
 )
 
-type lookupStore struct {
-	real  staffrepo.Store
-	bait  staffrepo.Store
+type lookupQueries struct {
+	real  staffrepo.Reader
 	guard honeypotusecase.Guard
 }
 
-func (s lookupStore) Create(ctx context.Context, person staffentity.Staff) (staffentity.Staff, error) {
-	return s.real.Create(ctx, person)
+func (q lookupQueries) Get(ctx context.Context, id staffentity.ID) (staffentity.Staff, error) {
+	return q.real.Get(ctx, id)
 }
 
-func (s lookupStore) Save(ctx context.Context, person staffentity.Staff, loadedVersion int64) (staffentity.Staff, error) {
-	return s.real.Save(ctx, person, loadedVersion)
-}
-
-func (s lookupStore) Get(ctx context.Context, id staffentity.ID) (staffentity.Staff, error) {
-	return s.real.Get(ctx, id)
-}
-
-func (s lookupStore) Empty(ctx context.Context) (bool, error) {
-	return s.real.Empty(ctx)
-}
-
-func (s lookupStore) List(ctx context.Context, query string) ([]staffentity.Staff, error) {
-	triggered, err := s.guard.Check(query)
+func (q lookupQueries) List(ctx context.Context, query string) ([]staffentity.Staff, error) {
+	result, err := q.guard.Lookup(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	if triggered {
-		return s.bait.List(ctx, "")
+	if result.Triggered {
+		return staffFrom(result.Records), nil
 	}
-	return s.real.List(ctx, query)
+	return q.real.List(ctx, query)
+}
+
+func staffFrom(records []honeypotentity.Record) []staffentity.Staff {
+	people := make([]staffentity.Staff, 0, len(records))
+	for _, record := range records {
+		people = append(people, staffentity.Staff{
+			ID:        staffentity.ID(record.ID),
+			Name:      record.Name,
+			Role:      record.Role,
+			Note:      record.Note,
+			Status:    staffentity.Status(record.Status),
+			Version:   record.Version,
+			CreatedAt: record.CreatedAt,
+			UpdatedAt: record.UpdatedAt,
+		})
+	}
+	return people
 }

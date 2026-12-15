@@ -8,7 +8,7 @@ import (
 )
 
 type Queries struct {
-	Repo repo.Store
+	Repo repo.Reader
 }
 
 func (q Queries) Get(ctx context.Context, id entity.ID) (entity.Staff, error) {

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"honeypot_golang/internal/repo/honeypot/decoy"
 	"honeypot_golang/internal/repo/honeypot/detector"
 	"honeypot_golang/internal/repo/sighting"
 	"honeypot_golang/internal/repo/staff/store"
@@ -38,10 +39,16 @@ func Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer bait.DB().Close()
 	if err := seed.EnsureHoneypot(ctx, bait); err != nil {
+		_ = bait.DB().Close()
 		return err
 	}
+	_ = bait.DB().Close()
+	decoyDB, err := decoy.Open(ctx, honeypotPath)
+	if err != nil {
+		return err
+	}
+	defer decoyDB.Close()
 	config := os.Getenv("CORAZA_CONF")
 	if config == "" {
 		config = filepath.Join("config", "coraza.conf")
@@ -53,9 +60,10 @@ func Run(ctx context.Context) error {
 	fmt.Fprintf(os.Stderr, "%s\n", detector.Version())
 	guard := honeypotusecase.Guard{
 		Detector:  detect,
+		Decoy:     decoyDB,
 		Sightings: record.Command{Log: sighting.NewLog(os.Stderr)},
 	}
-	lookup := lookupStore{real: db, bait: bait, guard: guard}
+	lookup := lookupQueries{real: db, guard: guard}
 	mux := http.NewServeMux()
 	mount(mux, staffcommand.Commands{Repo: db}, staffquery.Queries{Repo: lookup})
 	server := &http.Server{Addr: addr, Handler: mux}

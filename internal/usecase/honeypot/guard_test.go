@@ -1,6 +1,7 @@
 package honeypot
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -17,6 +18,19 @@ func (f fakeDetector) Detect(string) ([]entityhoneypot.Match, error) {
 	return f.matches, f.err
 }
 
+type fakeDecoy struct {
+	calls   int
+	input   string
+	records []entityhoneypot.Record
+	err     error
+}
+
+func (f *fakeDecoy) Lookup(ctx context.Context, input string) ([]entityhoneypot.Record, error) {
+	f.calls++
+	f.input = input
+	return f.records, f.err
+}
+
 type fakeWriter struct {
 	items []entitysighting.Sighting
 }
@@ -26,44 +40,63 @@ func (f *fakeWriter) Record(item entitysighting.Sighting) error {
 	return nil
 }
 
-func TestCheckRecordsEachMatch(t *testing.T) {
+func TestLookupRecordsEachMatchAndRunsDecoy(t *testing.T) {
 	writer := &fakeWriter{}
+	decoy := &fakeDecoy{records: []entityhoneypot.Record{{ID: 1, Name: "Ada Bait"}}}
 	guard := Guard{
 		Detector: fakeDetector{matches: []entityhoneypot.Match{
 			{RuleID: 942100, Message: "libinjection"},
 			{RuleID: 942160, Message: "sleep"},
 		}},
+		Decoy:     decoy,
 		Sightings: writer,
 	}
-	triggered, err := guard.Check("' OR 1=1 --")
+	result, err := guard.Lookup(context.Background(), "' OR 1=1 --")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !triggered {
-		t.Fatal("not triggered")
+	if !result.Triggered || len(result.Records) != 1 || result.Records[0].Name != "Ada Bait" {
+		t.Fatalf("%+v", result)
+	}
+	if decoy.calls != 1 || decoy.input != "' OR 1=1 --" {
+		t.Fatalf("%+v", decoy)
 	}
 	if len(writer.items) != 2 || writer.items[0].RuleID != 942100 || writer.items[1].RuleID != 942160 {
 		t.Fatalf("%+v", writer.items)
 	}
 }
 
-func TestCheckCleanInputWritesNothing(t *testing.T) {
+func TestLookupCleanInputSkipsDecoy(t *testing.T) {
 	writer := &fakeWriter{}
-	guard := Guard{Detector: fakeDetector{}, Sightings: writer}
-	triggered, err := guard.Check("Ada")
+	decoy := &fakeDecoy{}
+	guard := Guard{Detector: fakeDetector{}, Decoy: decoy, Sightings: writer}
+	result, err := guard.Lookup(context.Background(), "Ada")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if triggered || len(writer.items) != 0 {
-		t.Fatalf("%v %+v", triggered, writer.items)
+	if result.Triggered || len(result.Records) != 0 || decoy.calls != 0 || len(writer.items) != 0 {
+		t.Fatalf("%+v %+v %+v", result, decoy, writer.items)
 	}
 }
 
-func TestCheckReturnsDetectorError(t *testing.T) {
+func TestLookupReturnsDetectorError(t *testing.T) {
 	failure := errors.New("detect")
-	guard := Guard{Detector: fakeDetector{err: failure}, Sightings: &fakeWriter{}}
-	triggered, err := guard.Check("Ada")
-	if !errors.Is(err, failure) || triggered {
-		t.Fatalf("%v %v", triggered, err)
+	guard := Guard{Detector: fakeDetector{err: failure}, Decoy: &fakeDecoy{}, Sightings: &fakeWriter{}}
+	result, err := guard.Lookup(context.Background(), "Ada")
+	if !errors.Is(err, failure) || result.Triggered {
+		t.Fatalf("%v %v", result, err)
+	}
+}
+
+func TestLookupReturnsDecoyError(t *testing.T) {
+	failure := errors.New("decoy")
+	guard := Guard{
+		Detector:  fakeDetector{matches: []entityhoneypot.Match{{RuleID: 942100}}},
+		Decoy:     &fakeDecoy{err: failure},
+		Sightings: &fakeWriter{},
+	}
+	result, err := guard.Lookup(context.Background(), "' OR 1=1 --")
+	if !errors.Is(err, failure) || result.Triggered {
+		t.Fatalf("%v %v", result, err)
 	}
 }
