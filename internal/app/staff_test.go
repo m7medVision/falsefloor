@@ -21,7 +21,8 @@ import (
 	"honeypot_golang/internal/repo/sighting"
 	staffstore "honeypot_golang/internal/repo/staff/store"
 	seed "honeypot_golang/internal/seed/staff"
-	honeypotusecase "honeypot_golang/internal/usecase/honeypot"
+	honeypotcommand "honeypot_golang/internal/usecase/honeypot/command"
+	honeypotquery "honeypot_golang/internal/usecase/honeypot/query"
 	record "honeypot_golang/internal/usecase/sighting/command"
 	staffcommand "honeypot_golang/internal/usecase/staff/command"
 	staffquery "honeypot_golang/internal/usecase/staff/query"
@@ -103,7 +104,8 @@ func TestDomainsStaySeparate(t *testing.T) {
 		"internal/repo/honeypot",
 		"internal/repo/honeypot/decoy",
 		"internal/repo/honeypot/detector",
-		"internal/usecase/honeypot",
+		"internal/usecase/honeypot/command",
+		"internal/usecase/honeypot/query",
 	}
 	for _, dir := range honeypotDirs {
 		if importsAny(t, filepath.Join(root, dir), "internal/entity/staff", "internal/repo/staff", "internal/usecase/staff") {
@@ -155,8 +157,11 @@ func newLookupMux(t *testing.T) (*http.ServeMux, *staffstore.DB, *sighting.Log) 
 		t.Fatal(err)
 	}
 	log := sighting.NewLog(nil)
-	guard := honeypotusecase.Guard{Detector: detect, Decoy: decoyDB, Sightings: record.Command{Log: log}}
-	lookup := lookupQueries{real: real, guard: guard}
+	lookup := lookupQueries{
+		real:     real,
+		honeypot: honeypotquery.Queries{Detector: detect, Decoy: decoyDB},
+		record:   honeypotcommand.Command{Sightings: record.Command{Log: log}},
+	}
 	mux := http.NewServeMux()
 	staff.Mount(mux, staffcommand.Commands{Repo: real}, staffquery.Queries{Repo: lookup})
 	return mux, real, log

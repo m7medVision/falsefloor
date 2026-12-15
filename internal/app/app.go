@@ -12,7 +12,8 @@ import (
 	"honeypot_golang/internal/repo/sighting"
 	"honeypot_golang/internal/repo/staff/store"
 	seed "honeypot_golang/internal/seed/staff"
-	honeypotusecase "honeypot_golang/internal/usecase/honeypot"
+	honeypotcommand "honeypot_golang/internal/usecase/honeypot/command"
+	honeypotquery "honeypot_golang/internal/usecase/honeypot/query"
 	record "honeypot_golang/internal/usecase/sighting/command"
 	staffcommand "honeypot_golang/internal/usecase/staff/command"
 	staffquery "honeypot_golang/internal/usecase/staff/query"
@@ -58,12 +59,11 @@ func Run(ctx context.Context) error {
 		return err
 	}
 	fmt.Fprintf(os.Stderr, "%s\n", detector.Version())
-	guard := honeypotusecase.Guard{
-		Detector:  detect,
-		Decoy:     decoyDB,
-		Sightings: record.Command{Log: sighting.NewLog(os.Stderr)},
+	lookup := lookupQueries{
+		real:     db,
+		honeypot: honeypotquery.Queries{Detector: detect, Decoy: decoyDB},
+		record:   honeypotcommand.Command{Sightings: record.Command{Log: sighting.NewLog(os.Stderr)}},
 	}
-	lookup := lookupQueries{real: db, guard: guard}
 	mux := http.NewServeMux()
 	mount(mux, staffcommand.Commands{Repo: db}, staffquery.Queries{Repo: lookup})
 	server := &http.Server{Addr: addr, Handler: mux}
