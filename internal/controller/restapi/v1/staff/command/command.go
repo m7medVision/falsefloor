@@ -6,9 +6,9 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	staffapi "honeypot_golang/internal/controller/restapi/v1/staff/api"
-	entity "honeypot_golang/internal/entity/staff"
-	staffcommand "honeypot_golang/internal/usecase/staff/command"
+	staffapi "github.com/m7medvision/falsefloor/internal/controller/restapi/v1/staff/api"
+	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
+	staffcommand "github.com/m7medvision/falsefloor/internal/usecase/staff/command"
 )
 
 type createInput struct {

@@ -8,7 +8,7 @@ import (
 	"github.com/skudra-go/ant/migrate"
 	_ "modernc.org/sqlite"
 
-	"honeypot_golang/internal/repo/staff/store"
+	"github.com/m7medvision/falsefloor/internal/repo/staff/store"
 )
 
 func main() {

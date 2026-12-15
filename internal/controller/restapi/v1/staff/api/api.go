@@ -7,7 +7,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	entity "honeypot_golang/internal/entity/staff"
+	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
 )
 
 type Person struct {

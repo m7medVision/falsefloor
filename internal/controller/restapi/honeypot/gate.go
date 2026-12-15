@@ -13,8 +13,8 @@ import (
 	corazawaf "github.com/corazawaf/coraza/v3"
 	"github.com/jcchavezs/mergefs"
 
-	"honeypot_golang/internal/entity/sighting"
-	record "honeypot_golang/internal/usecase/sighting/command"
+	"github.com/m7medvision/falsefloor/internal/entity/sighting"
+	record "github.com/m7medvision/falsefloor/internal/usecase/sighting/command"
 )
 
 type Gate struct {

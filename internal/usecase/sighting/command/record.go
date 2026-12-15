@@ -1,6 +1,6 @@
 package command
 
-import entity "honeypot_golang/internal/entity/sighting"
+import entity "github.com/m7medvision/falsefloor/internal/entity/sighting"
 
 type Writer interface {
 	Record(item entity.Sighting) error

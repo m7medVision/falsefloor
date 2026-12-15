@@ -8,9 +8,9 @@ import (
 
 	"github.com/skudra-go/ant/migrate"
 
-	entity "honeypot_golang/internal/entity/staff"
-	"honeypot_golang/internal/repo/staff/store"
-	seed "honeypot_golang/internal/seed/staff"
+	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
+	"github.com/m7medvision/falsefloor/internal/repo/staff/store"
+	seed "github.com/m7medvision/falsefloor/internal/seed/staff"
 )
 
 func TestCreateKeepsApostropheAndSeed(t *testing.T) {

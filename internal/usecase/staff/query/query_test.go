@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	entity "honeypot_golang/internal/entity/staff"
+	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
 )
 
 type fake struct {

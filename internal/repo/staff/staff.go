@@ -3,7 +3,7 @@ package staff
 import (
 	"context"
 
-	entity "honeypot_golang/internal/entity/staff"
+	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
 )
 
 type Store interface {

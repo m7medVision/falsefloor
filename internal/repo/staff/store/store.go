@@ -14,7 +14,7 @@ import (
 	"github.com/skudra-go/ant/dialect/sqlite"
 	_ "modernc.org/sqlite"
 
-	entity "honeypot_golang/internal/entity/staff"
+	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
 )
 
 type Record struct {

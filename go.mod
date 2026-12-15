@@ -1,4 +1,4 @@
-module honeypot_golang
+module github.com/m7medvision/falsefloor
 
 go 1.27.5
 

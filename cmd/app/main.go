@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"honeypot_golang/internal/app"
+	"github.com/m7medvision/falsefloor/internal/app"
 )
 
 func main() {
