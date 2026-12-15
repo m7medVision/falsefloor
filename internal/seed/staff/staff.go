@@ -7,41 +7,47 @@ import (
 	repo "honeypot_golang/internal/repo/staff"
 )
 
+type step func(entity.Staff) (entity.Staff, error)
+
 func Ensure(ctx context.Context, store repo.Store) error {
 	empty, err := store.Empty(ctx)
 	if err != nil || !empty {
 		return err
 	}
-	ada, err := entity.New("Ada North", "Clerk", "Front desk")
+	if err := add(ctx, store, "Ada North", "Clerk", "Front desk"); err != nil {
+		return err
+	}
+	if err := add(ctx, store, "Ben West", "Keeper", "Store room", entity.Staff.Confirm); err != nil {
+		return err
+	}
+	return add(ctx, store, "Cy East", "Auditor", "Year end", entity.Staff.Confirm, entity.Staff.MarkLeft)
+}
+
+func EnsureHoneypot(ctx context.Context, store repo.Store) error {
+	empty, err := store.Empty(ctx)
+	if err != nil || !empty {
+		return err
+	}
+	if err := add(ctx, store, "Ada Bait", "Clerk", "Front desk"); err != nil {
+		return err
+	}
+	if err := add(ctx, store, "Ben Bait", "Keeper", "Store room", entity.Staff.Confirm); err != nil {
+		return err
+	}
+	return add(ctx, store, "Cy Bait", "Auditor", "Year end", entity.Staff.Confirm, entity.Staff.MarkLeft)
+}
+
+func add(ctx context.Context, store repo.Store, name, role, note string, steps ...step) error {
+	person, err := entity.New(name, role, note)
 	if err != nil {
 		return err
 	}
-	if _, err := store.Create(ctx, ada); err != nil {
-		return err
+	for _, apply := range steps {
+		person, err = apply(person)
+		if err != nil {
+			return err
+		}
 	}
-	ben, err := entity.New("Ben West", "Keeper", "Store room")
-	if err != nil {
-		return err
-	}
-	ben, err = ben.Confirm()
-	if err != nil {
-		return err
-	}
-	if _, err := store.Create(ctx, ben); err != nil {
-		return err
-	}
-	cy, err := entity.New("Cy East", "Auditor", "Year end")
-	if err != nil {
-		return err
-	}
-	cy, err = cy.Confirm()
-	if err != nil {
-		return err
-	}
-	cy, err = cy.MarkLeft()
-	if err != nil {
-		return err
-	}
-	_, err = store.Create(ctx, cy)
+	_, err = store.Create(ctx, person)
 	return err
 }
