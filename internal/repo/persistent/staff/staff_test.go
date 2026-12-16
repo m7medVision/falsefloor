@@ -10,7 +10,7 @@ import (
 
 	staffentity "github.com/m7medvision/falsefloor/internal/entity/staff"
 	persiststaff "github.com/m7medvision/falsefloor/internal/repo/persistent/staff"
-	"github.com/m7medvision/falsefloor/internal/seed"
+	staffseed "github.com/m7medvision/falsefloor/internal/seed/staff"
 	staffusecase "github.com/m7medvision/falsefloor/internal/usecase/staff"
 	"github.com/m7medvision/falsefloor/pkg/antdb"
 )
@@ -193,7 +193,7 @@ func seedStaff(t *testing.T, repo *persiststaff.Repo) {
 	t.Helper()
 
 	uc := staffusecase.New(staffusecase.Deps{Writer: repo, Reader: repo})
-	if err := seed.Run(t.Context(), seed.Env{Staff: uc}, seed.All()); err != nil {
+	if err := staffseed.Run(t.Context(), uc); err != nil {
 		t.Fatal(err)
 	}
 }

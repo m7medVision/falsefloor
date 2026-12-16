@@ -16,7 +16,10 @@ func Seed(ctx context.Context, cfg *config.Config) error {
 
 	defer b.close()
 
-	env := seed.Env{Staff: newStaffUseCases(b.db)}
+	env := seed.Env{
+		Staff: newStaffUseCases(b.db),
+		Decoy: newDecoyUseCases(b.db),
+	}
 
 	if err = seed.Run(ctx, env, seed.All()); err != nil {
 		return fmt.Errorf("app - Seed: %w", err)

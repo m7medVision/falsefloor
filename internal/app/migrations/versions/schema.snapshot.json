@@ -1,8 +1,92 @@
 {
   "format": 1,
   "dialect": "sqlite",
-  "latest": "0001_create_staff",
+  "latest": "0002_decoy",
   "tables": [
+    {
+      "name": "decoy_config",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "identity": true
+        },
+        {
+          "name": "doc",
+          "type": "blob",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "decoy_config_pkey",
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "decoy_hits",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "identity": true
+        },
+        {
+          "name": "doc",
+          "type": "blob",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "decoy_hits_pkey",
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "decoy_legacy_staff",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "identity": true
+        },
+        {
+          "name": "doc",
+          "type": "blob",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "decoy_legacy_staff_pkey",
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "decoy_users",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "identity": true
+        },
+        {
+          "name": "doc",
+          "type": "blob",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "decoy_users_pkey",
+        "columns": [
+          "id"
+        ]
+      }
+    },
     {
       "name": "staff",
       "columns": [

@@ -23,6 +23,7 @@ func NewHandler(version string, docs bool, register func(api huma.API)) http.Han
 	}
 
 	api := humago.New(mux, apiConfig)
+	api.UseMiddleware(clientMiddleware)
 	register(api)
 
 	return mux

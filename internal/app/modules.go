@@ -7,7 +7,7 @@ type module struct {
 }
 
 func modules() []module {
-	return []module{staffModule()}
+	return []module{staffModule(), decoyModule()}
 }
 
 func registerREST(d *deps) func(api huma.API) {
