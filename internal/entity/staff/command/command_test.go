@@ -1,10 +1,14 @@
-package staff
+package command
 
-import "testing"
+import (
+	"testing"
+
+	entity "honeypot_golang/internal/entity/staff"
+)
 
 func TestNewRejectsEmptyName(t *testing.T) {
 	_, err := New("  ", "Clerk", "Front desk")
-	if err != ErrNameRequired {
+	if err != entity.ErrNameRequired {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -18,7 +22,7 @@ func TestConfirmFromProbation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if person.Status != Active {
+	if person.Status != entity.Active {
 		t.Fatalf("status %s", person.Status)
 	}
 }
@@ -33,7 +37,7 @@ func TestConfirmFromActive(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = person.Confirm()
-	if err != ErrConfirm {
+	if err != entity.ErrConfirm {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -44,7 +48,7 @@ func TestMarkLeftFromProbation(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = person.MarkLeft()
-	if err != ErrLeave {
+	if err != entity.ErrLeave {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -63,7 +67,7 @@ func TestEditWhenLeft(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = person.Edit("Changed", "Changed")
-	if err != ErrClosed {
+	if err != entity.ErrClosed {
 		t.Fatalf("got %v", err)
 	}
 	if person.Role != "Auditor" {
@@ -81,7 +85,7 @@ func TestEditKeepsNameStatusAndVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if next.Name != "Ada North" || next.Status != Probation || next.Version != 4 {
+	if next.Name != "Ada North" || next.Status != entity.Probation || next.Version != 4 {
 		t.Fatalf("%+v", next)
 	}
 	if person.Role != "Clerk" {

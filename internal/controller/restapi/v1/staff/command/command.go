@@ -50,7 +50,7 @@ func Register(api huma.API, commands staffcommand.Commands) {
 		if err != nil {
 			return nil, staffapi.Error(err)
 		}
-		return &personOutput{Body: staffapi.From(person)}, nil
+		return &personOutput{Body: staffapi.FromCommand(person)}, nil
 	})
 	huma.Register(api, huma.Operation{
 		OperationID: "edit-staff",
@@ -61,7 +61,7 @@ func Register(api huma.API, commands staffcommand.Commands) {
 		if err != nil {
 			return nil, staffapi.Error(err)
 		}
-		return &personOutput{Body: staffapi.From(person)}, nil
+		return &personOutput{Body: staffapi.FromCommand(person)}, nil
 	})
 	huma.Register(api, huma.Operation{
 		OperationID: "confirm-staff",
@@ -72,7 +72,7 @@ func Register(api huma.API, commands staffcommand.Commands) {
 		if err != nil {
 			return nil, staffapi.Error(err)
 		}
-		return &personOutput{Body: staffapi.From(person)}, nil
+		return &personOutput{Body: staffapi.FromCommand(person)}, nil
 	})
 	huma.Register(api, huma.Operation{
 		OperationID: "leave-staff",
@@ -83,6 +83,6 @@ func Register(api huma.API, commands staffcommand.Commands) {
 		if err != nil {
 			return nil, staffapi.Error(err)
 		}
-		return &personOutput{Body: staffapi.From(person)}, nil
+		return &personOutput{Body: staffapi.FromCommand(person)}, nil
 	})
 }

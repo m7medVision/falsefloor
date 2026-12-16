@@ -8,6 +8,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	entity "honeypot_golang/internal/entity/staff"
+	entitycommand "honeypot_golang/internal/entity/staff/command"
+	entityquery "honeypot_golang/internal/entity/staff/query"
 )
 
 type Person struct {
@@ -21,7 +23,20 @@ type Person struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-func From(person entity.Staff) Person {
+func From(person entityquery.Staff) Person {
+	return Person{
+		ID:        int64(person.ID),
+		Name:      person.Name,
+		Role:      person.Role,
+		Note:      person.Note,
+		Status:    string(person.Status),
+		Version:   person.Version,
+		CreatedAt: person.CreatedAt,
+		UpdatedAt: person.UpdatedAt,
+	}
+}
+
+func FromCommand(person entitycommand.Staff) Person {
 	return Person{
 		ID:        int64(person.ID),
 		Name:      person.Name,

@@ -5,26 +5,19 @@ import (
 	"testing"
 
 	entity "honeypot_golang/internal/entity/staff"
+	entityquery "honeypot_golang/internal/entity/staff/query"
 )
 
 type fake struct {
-	person entity.Staff
-	people []entity.Staff
+	person entityquery.Staff
+	people []entityquery.Staff
 }
 
-func (f fake) Create(context.Context, entity.Staff) (entity.Staff, error) {
-	return entity.Staff{}, nil
-}
-
-func (f fake) Save(context.Context, entity.Staff, int64) (entity.Staff, error) {
-	return entity.Staff{}, nil
-}
-
-func (f fake) Get(context.Context, entity.ID) (entity.Staff, error) {
+func (f fake) Get(context.Context, entity.ID) (entityquery.Staff, error) {
 	return f.person, nil
 }
 
-func (f fake) List(context.Context, string) ([]entity.Staff, error) {
+func (f fake) List(context.Context, string) ([]entityquery.Staff, error) {
 	return f.people, nil
 }
 
@@ -33,8 +26,8 @@ func (f fake) Empty(context.Context) (bool, error) {
 }
 
 func TestGetAndListPassThrough(t *testing.T) {
-	person := entity.Staff{ID: 1, Name: "Ada North"}
-	store := fake{person: person, people: []entity.Staff{person}}
+	person := entityquery.Staff{ID: 1, Name: "Ada North"}
+	store := fake{person: person, people: []entityquery.Staff{person}}
 	queries := Queries{Repo: store}
 	got, err := queries.Get(context.Background(), 1)
 	if err != nil {

@@ -3,7 +3,7 @@ package staff
 import (
 	"context"
 
-	entity "honeypot_golang/internal/entity/staff"
+	entitycommand "honeypot_golang/internal/entity/staff/command"
 	repo "honeypot_golang/internal/repo/staff"
 )
 
@@ -12,14 +12,14 @@ func Ensure(ctx context.Context, store repo.Store) error {
 	if err != nil || !empty {
 		return err
 	}
-	ada, err := entity.New("Ada North", "Clerk", "Front desk")
+	ada, err := entitycommand.New("Ada North", "Clerk", "Front desk")
 	if err != nil {
 		return err
 	}
 	if _, err := store.Create(ctx, ada); err != nil {
 		return err
 	}
-	ben, err := entity.New("Ben West", "Keeper", "Store room")
+	ben, err := entitycommand.New("Ben West", "Keeper", "Store room")
 	if err != nil {
 		return err
 	}
@@ -30,7 +30,7 @@ func Ensure(ctx context.Context, store repo.Store) error {
 	if _, err := store.Create(ctx, ben); err != nil {
 		return err
 	}
-	cy, err := entity.New("Cy East", "Auditor", "Year end")
+	cy, err := entitycommand.New("Cy East", "Auditor", "Year end")
 	if err != nil {
 		return err
 	}
