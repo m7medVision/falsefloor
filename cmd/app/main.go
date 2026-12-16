@@ -3,14 +3,32 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
+	"os/signal"
+	"syscall"
 
+	"github.com/m7medvision/falsefloor/config"
 	"github.com/m7medvision/falsefloor/internal/app"
 )
 
 func main() {
-	if err := app.Run(context.Background()); err != nil {
-		fmt.Fprintln(os.Stderr, err)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	err := run(ctx)
+
+	stop()
+
+	if err != nil {
+		slog.New(slog.NewJSONHandler(os.Stdout, nil)).Error("app stopped", "error", err)
 		os.Exit(1)
 	}
+}
+
+func run(ctx context.Context) error {
+	cfg, err := config.NewConfig()
+	if err != nil {
+		return fmt.Errorf("config: %w", err)
+	}
+
+	return app.Run(ctx, cfg)
 }

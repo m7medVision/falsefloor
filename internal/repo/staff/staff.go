@@ -3,24 +3,16 @@ package staff
 import (
 	"context"
 
-	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
-	entitycommand "github.com/m7medvision/falsefloor/internal/entity/staff/command"
-	entityquery "github.com/m7medvision/falsefloor/internal/entity/staff/query"
+	staffentity "github.com/m7medvision/falsefloor/internal/entity/staff"
 )
 
 type Writer interface {
-	Create(ctx context.Context, person entitycommand.Staff) (entitycommand.Staff, error)
-	Save(ctx context.Context, person entitycommand.Staff, loadedVersion int64) (entitycommand.Staff, error)
-	Load(ctx context.Context, id entity.ID) (entitycommand.Staff, error)
+	Create(ctx context.Context, person staffentity.Staff) (staffentity.Staff, error)
+	Save(ctx context.Context, person staffentity.Staff, loadedVersion int64) (staffentity.Staff, error)
+	Load(ctx context.Context, id staffentity.ID) (staffentity.Staff, error)
 }
 
 type Reader interface {
-	Get(ctx context.Context, id entity.ID) (entityquery.Staff, error)
-	List(ctx context.Context, text string) ([]entityquery.Staff, error)
-	Empty(ctx context.Context) (bool, error)
-}
-
-type Store interface {
-	Writer
-	Reader
+	Get(ctx context.Context, id staffentity.ID) (staffentity.Staff, error)
+	List(ctx context.Context, text string) ([]staffentity.Staff, error)
 }

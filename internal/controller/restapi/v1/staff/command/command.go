@@ -6,83 +6,99 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	staffapi "github.com/m7medvision/falsefloor/internal/controller/restapi/v1/staff/api"
-	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
+	"github.com/m7medvision/falsefloor/internal/controller/restapi/v1/apierr"
+	httpapi "github.com/m7medvision/falsefloor/internal/controller/restapi/v1/staff/api"
+	staffentity "github.com/m7medvision/falsefloor/internal/entity/staff"
 	staffcommand "github.com/m7medvision/falsefloor/internal/usecase/staff/command"
 )
 
-type createInput struct {
-	Body struct {
-		Name string `json:"name" minLength:"1" maxLength:"80"`
-		Role string `json:"role" minLength:"1" maxLength:"80"`
-		Note string `json:"note" maxLength:"500"`
-	}
+func Mount(h *httpapi.Handler, api huma.API) {
+	createStaff(h, api)
+	editStaff(h, api)
+	confirmStaff(h, api)
+	leaveStaff(h, api)
 }
 
-type personOutput struct {
-	Body staffapi.Person
-}
-
-type editInput struct {
-	ID   int64 `path:"id"`
-	Body struct {
-		Role    string `json:"role" minLength:"1" maxLength:"80"`
-		Note    string `json:"note" maxLength:"500"`
-		Version int64  `json:"version"`
-	}
-}
-
-type stepInput struct {
-	ID   int64 `path:"id"`
-	Body struct {
-		Version int64 `json:"version"`
-	}
-}
-
-func Register(api huma.API, commands staffcommand.Commands) {
+func createStaff(h *httpapi.Handler, api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID:   "create-staff",
 		Method:        http.MethodPost,
 		Path:          "/staff",
+		Tags:          []string{httpapi.Tag},
 		DefaultStatus: http.StatusCreated,
-	}, func(ctx context.Context, input *createInput) (*personOutput, error) {
-		person, err := commands.Create(ctx, input.Body.Name, input.Body.Role, input.Body.Note)
+		Errors:        apierr.CommandErrors(http.StatusUnprocessableEntity),
+	}, func(ctx context.Context, input *httpapi.CreateStaffInput) (*httpapi.StaffOutput, error) {
+		person, err := h.Commands.Create.Handle(ctx, staffcommand.CreateStaff{
+			Name: input.Body.Name,
+			Role: input.Body.Role,
+			Note: input.Body.Note,
+		})
 		if err != nil {
-			return nil, staffapi.Error(err)
+			return nil, apierr.Problem(ctx, h.Log, err, "createStaff")
 		}
-		return &personOutput{Body: staffapi.FromCommand(person)}, nil
+
+		return &httpapi.StaffOutput{Body: person}, nil
 	})
+}
+
+func editStaff(h *httpapi.Handler, api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "edit-staff",
 		Method:      http.MethodPatch,
 		Path:        "/staff/{id}",
-	}, func(ctx context.Context, input *editInput) (*personOutput, error) {
-		person, err := commands.Edit(ctx, entity.ID(input.ID), input.Body.Role, input.Body.Note, input.Body.Version)
+		Tags:        []string{httpapi.Tag},
+		Errors:      apierr.CommandErrors(http.StatusNotFound, http.StatusUnprocessableEntity),
+	}, func(ctx context.Context, input *httpapi.EditStaffInput) (*httpapi.StaffOutput, error) {
+		person, err := h.Commands.Edit.Handle(ctx, staffcommand.EditStaff{
+			ID:      staffentity.ID(input.ID),
+			Role:    input.Body.Role,
+			Note:    input.Body.Note,
+			Version: input.Body.Version,
+		})
 		if err != nil {
-			return nil, staffapi.Error(err)
+			return nil, apierr.Problem(ctx, h.Log, err, "editStaff")
 		}
-		return &personOutput{Body: staffapi.FromCommand(person)}, nil
+
+		return &httpapi.StaffOutput{Body: person}, nil
 	})
+}
+
+func confirmStaff(h *httpapi.Handler, api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "confirm-staff",
 		Method:      http.MethodPost,
 		Path:        "/staff/{id}/confirm",
-	}, func(ctx context.Context, input *stepInput) (*personOutput, error) {
-		person, err := commands.Confirm(ctx, entity.ID(input.ID), input.Body.Version)
+		Tags:        []string{httpapi.Tag},
+		Errors:      apierr.CommandErrors(http.StatusNotFound, http.StatusUnprocessableEntity),
+	}, func(ctx context.Context, input *httpapi.ConfirmStaffInput) (*httpapi.StaffOutput, error) {
+		person, err := h.Commands.Confirm.Handle(ctx, staffcommand.ConfirmStaff{
+			ID:      staffentity.ID(input.ID),
+			Version: input.Body.Version,
+		})
 		if err != nil {
-			return nil, staffapi.Error(err)
+			return nil, apierr.Problem(ctx, h.Log, err, "confirmStaff")
 		}
-		return &personOutput{Body: staffapi.FromCommand(person)}, nil
+
+		return &httpapi.StaffOutput{Body: person}, nil
 	})
+}
+
+func leaveStaff(h *httpapi.Handler, api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "leave-staff",
 		Method:      http.MethodPost,
 		Path:        "/staff/{id}/leave",
-	}, func(ctx context.Context, input *stepInput) (*personOutput, error) {
-		person, err := commands.Leave(ctx, entity.ID(input.ID), input.Body.Version)
+		Tags:        []string{httpapi.Tag},
+		Errors:      apierr.CommandErrors(http.StatusNotFound, http.StatusUnprocessableEntity),
+	}, func(ctx context.Context, input *httpapi.LeaveStaffInput) (*httpapi.StaffOutput, error) {
+		person, err := h.Commands.Leave.Handle(ctx, staffcommand.LeaveStaff{
+			ID:      staffentity.ID(input.ID),
+			Version: input.Body.Version,
+		})
 		if err != nil {
-			return nil, staffapi.Error(err)
+			return nil, apierr.Problem(ctx, h.Log, err, "leaveStaff")
 		}
-		return &personOutput{Body: staffapi.FromCommand(person)}, nil
+
+		return &httpapi.StaffOutput{Body: person}, nil
 	})
 }

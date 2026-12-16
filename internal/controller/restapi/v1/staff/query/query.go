@@ -6,52 +6,47 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	staffapi "github.com/m7medvision/falsefloor/internal/controller/restapi/v1/staff/api"
-	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
+	"github.com/m7medvision/falsefloor/internal/controller/restapi/v1/apierr"
+	httpapi "github.com/m7medvision/falsefloor/internal/controller/restapi/v1/staff/api"
+	staffentity "github.com/m7medvision/falsefloor/internal/entity/staff"
 	staffquery "github.com/m7medvision/falsefloor/internal/usecase/staff/query"
 )
 
-type listInput struct {
-	Q string `query:"q"`
+func Mount(h *httpapi.Handler, api huma.API) {
+	listStaff(h, api)
+	getStaff(h, api)
 }
 
-type listOutput struct {
-	Body []staffapi.Person
-}
-
-type getInput struct {
-	ID int64 `path:"id"`
-}
-
-type getOutput struct {
-	Body staffapi.Person
-}
-
-func Register(api huma.API, queries staffquery.Queries) {
+func listStaff(h *httpapi.Handler, api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "list-staff",
 		Method:      http.MethodGet,
 		Path:        "/staff",
-	}, func(ctx context.Context, input *listInput) (*listOutput, error) {
-		people, err := queries.List(ctx, input.Q)
+		Tags:        []string{httpapi.Tag},
+		Errors:      apierr.QueryErrors(),
+	}, func(ctx context.Context, input *httpapi.ListStaffInput) (*httpapi.ListStaffOutput, error) {
+		people, err := h.Queries.List.Handle(ctx, staffquery.ListStaff{Text: input.Q})
 		if err != nil {
-			return nil, staffapi.Error(err)
+			return nil, apierr.Problem(ctx, h.Log, err, "listStaff")
 		}
-		body := make([]staffapi.Person, 0, len(people))
-		for _, person := range people {
-			body = append(body, staffapi.From(person))
-		}
-		return &listOutput{Body: body}, nil
+
+		return &httpapi.ListStaffOutput{Body: people}, nil
 	})
+}
+
+func getStaff(h *httpapi.Handler, api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "get-staff",
 		Method:      http.MethodGet,
 		Path:        "/staff/{id}",
-	}, func(ctx context.Context, input *getInput) (*getOutput, error) {
-		person, err := queries.Get(ctx, entity.ID(input.ID))
+		Tags:        []string{httpapi.Tag},
+		Errors:      apierr.QueryErrors(http.StatusNotFound),
+	}, func(ctx context.Context, input *httpapi.StaffPathInput) (*httpapi.StaffOutput, error) {
+		person, err := h.Queries.Get.Handle(ctx, staffquery.GetStaff{ID: staffentity.ID(input.ID)})
 		if err != nil {
-			return nil, staffapi.Error(err)
+			return nil, apierr.Problem(ctx, h.Log, err, "getStaff")
 		}
-		return &getOutput{Body: staffapi.From(person)}, nil
+
+		return &httpapi.StaffOutput{Body: person}, nil
 	})
 }

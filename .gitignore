@@ -1,0 +1,24 @@
+# IDE
+.idea
+.vscode
+
+# Config
+.env
+
+# Binaries
+*.exe
+*.dll
+*.so
+*.dylib
+bin/
+
+# Tests and coverage
+*.test
+*.out
+coverage.txt
+
+# Local databases
+data/
+*.db
+*.db-shm
+*.db-wal

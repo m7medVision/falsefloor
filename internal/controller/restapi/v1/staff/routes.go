@@ -1,22 +1,19 @@
 package staff
 
 import (
-	"net/http"
+	"log/slog"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
+	httpapi "github.com/m7medvision/falsefloor/internal/controller/restapi/v1/staff/api"
 	"github.com/m7medvision/falsefloor/internal/controller/restapi/v1/staff/command"
 	"github.com/m7medvision/falsefloor/internal/controller/restapi/v1/staff/query"
-	staffcommand "github.com/m7medvision/falsefloor/internal/usecase/staff/command"
-	staffquery "github.com/m7medvision/falsefloor/internal/usecase/staff/query"
+	staffusecase "github.com/m7medvision/falsefloor/internal/usecase/staff"
 )
 
-func Register(api huma.API, commands staffcommand.Commands, queries staffquery.Queries) {
-	command.Register(api, commands)
-	query.Register(api, queries)
-}
+func NewRoutes(api huma.API, uc staffusecase.UseCases, l *slog.Logger) {
+	h := &httpapi.Handler{Commands: uc.Commands, Queries: uc.Queries, Log: l}
 
-func Mount(mux *http.ServeMux, commands staffcommand.Commands, queries staffquery.Queries) {
-	Register(humago.New(mux, huma.DefaultConfig("Staff board", "1.0.0")), commands, queries)
+	command.Mount(h, api)
+	query.Mount(h, api)
 }

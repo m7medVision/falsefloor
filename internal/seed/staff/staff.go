@@ -2,46 +2,61 @@ package staff
 
 import (
 	"context"
+	"fmt"
 
-	entitycommand "github.com/m7medvision/falsefloor/internal/entity/staff/command"
-	repo "github.com/m7medvision/falsefloor/internal/repo/staff"
+	staffusecase "github.com/m7medvision/falsefloor/internal/usecase/staff"
+	staffcommand "github.com/m7medvision/falsefloor/internal/usecase/staff/command"
+	staffquery "github.com/m7medvision/falsefloor/internal/usecase/staff/query"
 )
 
-func Ensure(ctx context.Context, store repo.Store) error {
-	empty, err := store.Empty(ctx)
-	if err != nil || !empty {
-		return err
-	}
-	ada, err := entitycommand.New("Ada North", "Clerk", "Front desk")
+func Run(ctx context.Context, uc staffusecase.UseCases) error {
+	existing, err := uc.Queries.List.Handle(ctx, staffquery.ListStaff{})
 	if err != nil {
-		return err
+		return fmt.Errorf("seed staff - ListStaff: %w", err)
 	}
-	if _, err := store.Create(ctx, ada); err != nil {
-		return err
+
+	if len(existing) > 0 {
+		return nil
 	}
-	ben, err := entitycommand.New("Ben West", "Keeper", "Store room")
+
+	if _, err = uc.Commands.Create.Handle(ctx, staffcommand.CreateStaff{
+		Name: "Ada North",
+		Role: "Clerk",
+		Note: "Front desk",
+	}); err != nil {
+		return fmt.Errorf("seed staff - Ada: %w", err)
+	}
+
+	ben, err := uc.Commands.Create.Handle(ctx, staffcommand.CreateStaff{
+		Name: "Ben West",
+		Role: "Keeper",
+		Note: "Store room",
+	})
 	if err != nil {
-		return err
+		return fmt.Errorf("seed staff - Ben: %w", err)
 	}
-	ben, err = ben.Confirm()
+
+	if _, err = uc.Commands.Confirm.Handle(ctx, staffcommand.ConfirmStaff{ID: ben.ID, Version: ben.Version}); err != nil {
+		return fmt.Errorf("seed staff - Ben confirm: %w", err)
+	}
+
+	cy, err := uc.Commands.Create.Handle(ctx, staffcommand.CreateStaff{
+		Name: "Cy East",
+		Role: "Auditor",
+		Note: "Year end",
+	})
 	if err != nil {
-		return err
+		return fmt.Errorf("seed staff - Cy: %w", err)
 	}
-	if _, err := store.Create(ctx, ben); err != nil {
-		return err
-	}
-	cy, err := entitycommand.New("Cy East", "Auditor", "Year end")
+
+	cy, err = uc.Commands.Confirm.Handle(ctx, staffcommand.ConfirmStaff{ID: cy.ID, Version: cy.Version})
 	if err != nil {
-		return err
+		return fmt.Errorf("seed staff - Cy confirm: %w", err)
 	}
-	cy, err = cy.Confirm()
-	if err != nil {
-		return err
+
+	if _, err = uc.Commands.Leave.Handle(ctx, staffcommand.LeaveStaff{ID: cy.ID, Version: cy.Version}); err != nil {
+		return fmt.Errorf("seed staff - Cy leave: %w", err)
 	}
-	cy, err = cy.MarkLeft()
-	if err != nil {
-		return err
-	}
-	_, err = store.Create(ctx, cy)
-	return err
+
+	return nil
 }

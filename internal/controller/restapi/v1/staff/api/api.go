@@ -1,61 +1,72 @@
 package api
 
 import (
-	"errors"
-	"net/http"
-	"time"
+	"log/slog"
 
-	"github.com/danielgtaylor/huma/v2"
-
-	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
-	entitycommand "github.com/m7medvision/falsefloor/internal/entity/staff/command"
-	entityquery "github.com/m7medvision/falsefloor/internal/entity/staff/query"
+	staffentity "github.com/m7medvision/falsefloor/internal/entity/staff"
+	staffcommand "github.com/m7medvision/falsefloor/internal/usecase/staff/command"
+	staffquery "github.com/m7medvision/falsefloor/internal/usecase/staff/query"
 )
 
-type Person struct {
-	ID        int64     `json:"id"`
-	Name      string    `json:"name"`
-	Role      string    `json:"role"`
-	Note      string    `json:"note"`
-	Status    string    `json:"status"`
-	Version   int64     `json:"version"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+const Tag = "staff"
+
+type Handler struct {
+	Commands staffcommand.Handlers
+	Queries  staffquery.Handlers
+	Log      *slog.Logger
 }
 
-func From(person entityquery.Staff) Person {
-	return Person{
-		ID:        int64(person.ID),
-		Name:      person.Name,
-		Role:      person.Role,
-		Note:      person.Note,
-		Status:    string(person.Status),
-		Version:   person.Version,
-		CreatedAt: person.CreatedAt,
-		UpdatedAt: person.UpdatedAt,
-	}
+type CreateStaff struct {
+	_ struct{} `additionalProperties:"true"`
+
+	Name string `json:"name" minLength:"1" maxLength:"80" example:"Ada North"`
+	Role string `json:"role" minLength:"1" maxLength:"80" example:"Clerk"`
+	Note string `json:"note" maxLength:"500" example:"Front desk"`
 }
 
-func FromCommand(person entitycommand.Staff) Person {
-	return Person{
-		ID:        int64(person.ID),
-		Name:      person.Name,
-		Role:      person.Role,
-		Note:      person.Note,
-		Status:    string(person.Status),
-		Version:   person.Version,
-		CreatedAt: person.CreatedAt,
-		UpdatedAt: person.UpdatedAt,
-	}
+type EditStaff struct {
+	_ struct{} `additionalProperties:"true"`
+
+	Role    string `json:"role" minLength:"1" maxLength:"80" example:"Guide"`
+	Note    string `json:"note" maxLength:"500" example:"Lobby"`
+	Version int64  `json:"version" example:"1"`
 }
 
-func Error(err error) error {
-	switch {
-	case errors.Is(err, entity.ErrNotFound):
-		return huma.NewError(http.StatusNotFound, err.Error())
-	case errors.Is(err, entity.ErrConflict):
-		return huma.NewError(http.StatusConflict, err.Error())
-	default:
-		return huma.NewError(http.StatusUnprocessableEntity, err.Error())
-	}
+type Version struct {
+	Version int64 `json:"version" example:"1"`
+}
+
+type ListStaffInput struct {
+	Q string `query:"q" required:"false"`
+}
+
+type StaffPathInput struct {
+	ID int64 `path:"id" example:"1"`
+}
+
+type CreateStaffInput struct {
+	Body CreateStaff
+}
+
+type EditStaffInput struct {
+	ID   int64 `path:"id" example:"1"`
+	Body EditStaff
+}
+
+type ConfirmStaffInput struct {
+	ID   int64 `path:"id" example:"1"`
+	Body Version
+}
+
+type LeaveStaffInput struct {
+	ID   int64 `path:"id" example:"1"`
+	Body Version
+}
+
+type StaffOutput struct {
+	Body staffentity.Staff
+}
+
+type ListStaffOutput struct {
+	Body []staffentity.Staff
 }
