@@ -5,15 +5,16 @@ import (
 	"testing"
 
 	entity "honeypot_golang/internal/entity/staff"
+	entitycommand "honeypot_golang/internal/entity/staff/command"
 )
 
 type fake struct {
-	people  map[entity.ID]entity.Staff
+	people  map[entity.ID]entitycommand.Staff
 	created int
 	saved   int
 }
 
-func (f *fake) Create(_ context.Context, person entity.Staff) (entity.Staff, error) {
+func (f *fake) Create(_ context.Context, person entitycommand.Staff) (entitycommand.Staff, error) {
 	f.created++
 	person.ID = 1
 	person.Version = 1
@@ -21,31 +22,23 @@ func (f *fake) Create(_ context.Context, person entity.Staff) (entity.Staff, err
 	return person, nil
 }
 
-func (f *fake) Save(_ context.Context, person entity.Staff, _ int64) (entity.Staff, error) {
+func (f *fake) Save(_ context.Context, person entitycommand.Staff, _ int64) (entitycommand.Staff, error) {
 	f.saved++
 	person.Version++
 	f.people[person.ID] = person
 	return person, nil
 }
 
-func (f *fake) Get(_ context.Context, id entity.ID) (entity.Staff, error) {
+func (f *fake) Load(_ context.Context, id entity.ID) (entitycommand.Staff, error) {
 	person, ok := f.people[id]
 	if !ok {
-		return entity.Staff{}, entity.ErrNotFound
+		return entitycommand.Staff{}, entity.ErrNotFound
 	}
 	return person, nil
 }
 
-func (f *fake) List(context.Context, string) ([]entity.Staff, error) {
-	return nil, nil
-}
-
-func (f *fake) Empty(context.Context) (bool, error) {
-	return len(f.people) == 0, nil
-}
-
 func TestCreateRejectsEmptyName(t *testing.T) {
-	store := &fake{people: map[entity.ID]entity.Staff{}}
+	store := &fake{people: map[entity.ID]entitycommand.Staff{}}
 	_, err := (Commands{Repo: store}).Create(context.Background(), "  ", "Clerk", "Front desk")
 	if err != entity.ErrNameRequired {
 		t.Fatalf("got %v", err)
@@ -56,13 +49,13 @@ func TestCreateRejectsEmptyName(t *testing.T) {
 }
 
 func TestConfirmFromProbationSaves(t *testing.T) {
-	person, err := entity.New("Ada North", "Clerk", "Front desk")
+	person, err := entitycommand.New("Ada North", "Clerk", "Front desk")
 	if err != nil {
 		t.Fatal(err)
 	}
 	person.ID = 1
 	person.Version = 1
-	store := &fake{people: map[entity.ID]entity.Staff{1: person}}
+	store := &fake{people: map[entity.ID]entitycommand.Staff{1: person}}
 	got, err := (Commands{Repo: store}).Confirm(context.Background(), 1, 1)
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +66,7 @@ func TestConfirmFromProbationSaves(t *testing.T) {
 }
 
 func TestConfirmFromActiveDoesNotSave(t *testing.T) {
-	person, err := entity.New("Ben West", "Keeper", "Store room")
+	person, err := entitycommand.New("Ben West", "Keeper", "Store room")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +76,7 @@ func TestConfirmFromActiveDoesNotSave(t *testing.T) {
 	}
 	person.ID = 2
 	person.Version = 1
-	store := &fake{people: map[entity.ID]entity.Staff{2: person}}
+	store := &fake{people: map[entity.ID]entitycommand.Staff{2: person}}
 	_, err = (Commands{Repo: store}).Confirm(context.Background(), 2, 1)
 	if err != entity.ErrConfirm {
 		t.Fatalf("got %v", err)
@@ -94,13 +87,13 @@ func TestConfirmFromActiveDoesNotSave(t *testing.T) {
 }
 
 func TestLeaveFromProbationDoesNotSave(t *testing.T) {
-	person, err := entity.New("Ada North", "Clerk", "Front desk")
+	person, err := entitycommand.New("Ada North", "Clerk", "Front desk")
 	if err != nil {
 		t.Fatal(err)
 	}
 	person.ID = 1
 	person.Version = 1
-	store := &fake{people: map[entity.ID]entity.Staff{1: person}}
+	store := &fake{people: map[entity.ID]entitycommand.Staff{1: person}}
 	_, err = (Commands{Repo: store}).Leave(context.Background(), 1, 1)
 	if err != entity.ErrLeave {
 		t.Fatalf("got %v", err)
@@ -111,7 +104,7 @@ func TestLeaveFromProbationDoesNotSave(t *testing.T) {
 }
 
 func TestEditWhenLeftDoesNotSave(t *testing.T) {
-	person, err := entity.New("Cy East", "Auditor", "Year end")
+	person, err := entitycommand.New("Cy East", "Auditor", "Year end")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +118,7 @@ func TestEditWhenLeftDoesNotSave(t *testing.T) {
 	}
 	person.ID = 3
 	person.Version = 1
-	store := &fake{people: map[entity.ID]entity.Staff{3: person}}
+	store := &fake{people: map[entity.ID]entitycommand.Staff{3: person}}
 	_, err = (Commands{Repo: store}).Edit(context.Background(), 3, "Changed", "Changed", 1)
 	if err != entity.ErrClosed {
 		t.Fatalf("got %v", err)

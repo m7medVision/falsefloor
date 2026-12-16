@@ -9,6 +9,7 @@ import (
 	"github.com/skudra-go/ant/migrate"
 
 	entity "honeypot_golang/internal/entity/staff"
+	entitycommand "honeypot_golang/internal/entity/staff/command"
 	"honeypot_golang/internal/repo/staff/store"
 	seed "honeypot_golang/internal/seed/staff"
 )
@@ -18,7 +19,7 @@ func TestCreateKeepsApostropheAndSeed(t *testing.T) {
 	if err := seed.Ensure(ctx, db); err != nil {
 		t.Fatal(err)
 	}
-	person, err := entity.New("Ada's clerk", "Guide", "Lobby")
+	person, err := entitycommand.New("Ada's clerk", "Guide", "Lobby")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +51,7 @@ func TestCreateKeepsApostropheAndSeed(t *testing.T) {
 
 func TestSecondSaveConflicts(t *testing.T) {
 	db, ctx := open(t)
-	person, err := entity.New("Ada North", "Clerk", "Front desk")
+	person, err := entitycommand.New("Ada North", "Clerk", "Front desk")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +86,7 @@ func TestEnsureTwiceKeepsEdit(t *testing.T) {
 	if err := seed.Ensure(ctx, db); err != nil {
 		t.Fatal(err)
 	}
-	person, err := db.Get(ctx, 2)
+	person, err := db.Load(ctx, 2)
 	if err != nil {
 		t.Fatal(err)
 	}

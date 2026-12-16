@@ -64,6 +64,8 @@ func TestStaffDoesNotImportCoraza(t *testing.T) {
 	root := moduleRoot(t)
 	for _, dir := range []string{
 		"internal/entity/staff",
+		"internal/entity/staff/command",
+		"internal/entity/staff/query",
 		"internal/usecase/staff/command",
 		"internal/usecase/staff/query",
 	} {

@@ -4,12 +4,23 @@ import (
 	"context"
 
 	entity "honeypot_golang/internal/entity/staff"
+	entitycommand "honeypot_golang/internal/entity/staff/command"
+	entityquery "honeypot_golang/internal/entity/staff/query"
 )
 
-type Store interface {
-	Create(ctx context.Context, person entity.Staff) (entity.Staff, error)
-	Save(ctx context.Context, person entity.Staff, loadedVersion int64) (entity.Staff, error)
-	Get(ctx context.Context, id entity.ID) (entity.Staff, error)
-	List(ctx context.Context, query string) ([]entity.Staff, error)
+type Writer interface {
+	Create(ctx context.Context, person entitycommand.Staff) (entitycommand.Staff, error)
+	Save(ctx context.Context, person entitycommand.Staff, loadedVersion int64) (entitycommand.Staff, error)
+	Load(ctx context.Context, id entity.ID) (entitycommand.Staff, error)
+}
+
+type Reader interface {
+	Get(ctx context.Context, id entity.ID) (entityquery.Staff, error)
+	List(ctx context.Context, text string) ([]entityquery.Staff, error)
 	Empty(ctx context.Context) (bool, error)
+}
+
+type Store interface {
+	Writer
+	Reader
 }
