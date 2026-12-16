@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	entity "honeypot_golang/internal/entity/staff"
-	entitycommand "honeypot_golang/internal/entity/staff/command"
+	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
+	entitycommand "github.com/m7medvision/falsefloor/internal/entity/staff/command"
 )
 
 type fake struct {

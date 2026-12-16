@@ -3,7 +3,7 @@ package command
 import (
 	"testing"
 
-	entity "honeypot_golang/internal/entity/staff"
+	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
 )
 
 func TestNewRejectsEmptyName(t *testing.T) {

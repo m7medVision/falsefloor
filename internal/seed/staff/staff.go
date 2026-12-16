@@ -3,8 +3,8 @@ package staff
 import (
 	"context"
 
-	entitycommand "honeypot_golang/internal/entity/staff/command"
-	repo "honeypot_golang/internal/repo/staff"
+	entitycommand "github.com/m7medvision/falsefloor/internal/entity/staff/command"
+	repo "github.com/m7medvision/falsefloor/internal/repo/staff"
 )
 
 func Ensure(ctx context.Context, store repo.Store) error {

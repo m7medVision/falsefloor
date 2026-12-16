@@ -15,15 +15,15 @@ import (
 	"github.com/corazawaf/coraza/v3"
 	"github.com/skudra-go/ant/migrate"
 
-	gate "honeypot_golang/internal/controller/restapi/honeypot"
-	"honeypot_golang/internal/controller/restapi/v1/staff"
-	entitysighting "honeypot_golang/internal/entity/sighting"
-	"honeypot_golang/internal/repo/sighting"
-	staffstore "honeypot_golang/internal/repo/staff/store"
-	staffseed "honeypot_golang/internal/seed/staff"
-	record "honeypot_golang/internal/usecase/sighting/command"
-	staffcommand "honeypot_golang/internal/usecase/staff/command"
-	staffquery "honeypot_golang/internal/usecase/staff/query"
+	gate "github.com/m7medvision/falsefloor/internal/controller/restapi/honeypot"
+	"github.com/m7medvision/falsefloor/internal/controller/restapi/v1/staff"
+	entitysighting "github.com/m7medvision/falsefloor/internal/entity/sighting"
+	"github.com/m7medvision/falsefloor/internal/repo/sighting"
+	staffstore "github.com/m7medvision/falsefloor/internal/repo/staff/store"
+	staffseed "github.com/m7medvision/falsefloor/internal/seed/staff"
+	record "github.com/m7medvision/falsefloor/internal/usecase/sighting/command"
+	staffcommand "github.com/m7medvision/falsefloor/internal/usecase/staff/command"
+	staffquery "github.com/m7medvision/falsefloor/internal/usecase/staff/query"
 )
 
 func TestMatchedRequestReachesStaff(t *testing.T) {

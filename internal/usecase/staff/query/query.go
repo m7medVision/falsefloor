@@ -3,9 +3,9 @@ package query
 import (
 	"context"
 
-	entity "honeypot_golang/internal/entity/staff"
-	entityquery "honeypot_golang/internal/entity/staff/query"
-	repo "honeypot_golang/internal/repo/staff"
+	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
+	entityquery "github.com/m7medvision/falsefloor/internal/entity/staff/query"
+	repo "github.com/m7medvision/falsefloor/internal/repo/staff"
 )
 
 type Queries struct {
