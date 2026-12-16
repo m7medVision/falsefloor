@@ -3,9 +3,9 @@ package command
 import (
 	"context"
 
-	entity "honeypot_golang/internal/entity/staff"
-	entitycommand "honeypot_golang/internal/entity/staff/command"
-	repo "honeypot_golang/internal/repo/staff"
+	entity "github.com/m7medvision/falsefloor/internal/entity/staff"
+	entitycommand "github.com/m7medvision/falsefloor/internal/entity/staff/command"
+	repo "github.com/m7medvision/falsefloor/internal/repo/staff"
 )
 
 type Commands struct {

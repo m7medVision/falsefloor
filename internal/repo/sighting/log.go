@@ -5,7 +5,7 @@ import (
 	"io"
 	"sync"
 
-	entity "honeypot_golang/internal/entity/sighting"
+	entity "github.com/m7medvision/falsefloor/internal/entity/sighting"
 )
 
 type Log struct {
