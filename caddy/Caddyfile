@@ -1,0 +1,14 @@
+{
+	auto_https off
+}
+
+http://localhost, http://127.0.0.1 {
+	route {
+		waf {
+			rule_file /etc/caddy/waf/rules.json
+			log_path /data/waf.json
+		}
+
+		reverse_proxy app:8080
+	}
+}

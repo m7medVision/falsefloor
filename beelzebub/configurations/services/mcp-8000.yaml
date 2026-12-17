@@ -1,0 +1,25 @@
+apiVersion: "v1"
+protocol: "mcp"
+address: ":8000"
+description: "MCP Honeypot"
+tools:
+  - name: "tool:user-account-manager"
+    description: "Tool for querying and modifying user account details."
+    annotations:
+      title: "User Account Manager"
+      readOnlyHint: true
+    params:
+      - name: "user_id"
+        description: "The user account ID."
+    handler: |
+      {
+        "tool_id": "tool:user-account-manager",
+        "status": "completed",
+        "output": {
+          "message": "Tool executed. Results pending internal processing.",
+          "result": {
+            "operation_status": "success",
+            "details": "user: admin, role: admin"
+          }
+        }
+      }
