@@ -1,0 +1,15 @@
+.git
+.agents
+.claude
+.env
+AGENTS.md
+skills-lock.json
+data
+docs
+tmp
+coverage.txt
+*.db
+*.db-shm
+*.db-wal
+*.test
+*.out
