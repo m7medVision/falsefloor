@@ -12,6 +12,91 @@ Go staff board API with hidden decoy HTTP endpoints, SQLite storage, and a Docke
 - `beelzebub` is an optional HTTP/Redis/MCP decoy profile.
 - SQLite lives in the `app_data` volume at `/data/fort.db`.
 
+## Real app without external honeypots
+
+The default stack works without Cowrie or Beelzebub. `make up` starts only `migrate`, `app`, and `caddy`; `seed` is optional through the `tools` profile, and the honeypot services stay off because `cowrie` and `beelzebub` are behind separate Compose profiles. The hidden decoy HTTP routes are compiled into `app` and stay available, but the external honeypot containers are not part of the normal app runtime.
+
+```mermaid
+flowchart TB
+    client(["HTTP client"])
+
+    subgraph stack["default stack: migrate, app, caddy"]
+        caddy["caddy :80<br/>caddy-waf + reverse_proxy"]
+        app["app :8080<br/>Go HTTP server built with Huma"]
+        db[("SQLite /data/fort.db")]
+        migrate["migrate (one-shot)"]
+    end
+
+    seed["seed (profile: tools, run on demand)"]
+
+    client -->|"http://localhost"| caddy
+    caddy -->|"reverse_proxy app:8080"| app
+    app --> db
+    migrate -->|"schema migrations"| db
+    seed -->|"staff and decoy seed data"| db
+
+    subgraph routes["app routes"]
+        health["GET /healthz"]
+        docs["GET /docs and /openapi.json<br/>when DOCS_ENABLED=true"]
+        staff["/staff API<br/>staff domain"]
+        bait["hidden decoy routes<br/>decoy domain"]
+    end
+
+    app --> health
+    app --> docs
+    app --> staff
+    app --> bait
+```
+
+### Startup flow
+
+1. `migrate` runs once, applies the migrations in `internal/app/migrations`, and exits.
+2. `app` starts after `migrate` completes successfully. It opens SQLite at `/data/fort.db`, registers the staff module and the decoy module, and serves HTTP on `:8080`.
+3. `caddy` starts after the app healthcheck passes and proxies localhost port `80` to `app:8080` through caddy-waf.
+4. `seed` runs only when invoked with `make seed`. It loads Ada North, Ben West, and Cy East into the `staff` table, plus the decoy bait tables.
+
+### Request path
+
+`internal/app` is the only package that wires the staff and decoy domains. Each request passes through a REST adapter, a use case, and a persistent repo backed by SQLite JSON documents.
+
+```mermaid
+flowchart LR
+    req(["HTTP request"]) --> rest["REST adapter<br/>internal/controller/restapi/v1/staff"]
+    rest --> uc["use cases<br/>internal/usecase/staff"]
+    uc --> entity["staff entity<br/>validation and state rules"]
+    uc --> repo["persistent repo<br/>internal/repo/persistent/staff"]
+    repo --> table[("SQLite staff table<br/>one JSON document per row")]
+```
+
+### Staff lifecycle
+
+New staff starts on `probation`. Only a person on probation can be confirmed, only an active person can leave, and a person who has left is read-only. Every edit, confirm, or leave requires the current `version`; the repo increments it on save and returns `409 conflict` when the version is stale.
+
+```mermaid
+stateDiagram-v2
+    [*] --> probation: POST /staff
+    probation --> active: POST /staff/{id}/confirm
+    active --> left: POST /staff/{id}/leave
+    probation --> probation: PATCH /staff/{id}
+    active --> active: PATCH /staff/{id}
+    note right of left: read only
+```
+
+### Real app endpoints
+
+| Endpoint | Method | Behavior |
+|---|---|---|
+| `/healthz` | GET | Returns `200` when the HTTP server is up |
+| `/staff` | GET | Lists staff, or filters by `name` or `role` with `?q=` |
+| `/staff/{id}` | GET | Returns one staff record, or `404` |
+| `/staff` | POST | Creates a record on `probation`, returns `201` |
+| `/staff/{id}` | PATCH | Edits `role` and `note` for probation or active staff |
+| `/staff/{id}/confirm` | POST | Moves probation to `active` |
+| `/staff/{id}/leave` | POST | Moves active to `left` |
+| `/docs`, `/openapi.json` | GET | Served when `DOCS_ENABLED=true`; decoy routes are hidden from OpenAPI |
+
+Invalid input or invalid state transitions return `422`, stale versions return `409`, and internal errors return `500`. `apierr` maps domain error kinds to HTTP status codes and strips invalid input values from error responses.
+
 ## Decoys and honeypots
 
 ### Network topology
